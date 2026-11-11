@@ -34,6 +34,7 @@ if errorlevel 1 goto npm_failed
 
 echo.
 echo [i] Веб-приложение: http://127.0.0.1:3000
+echo [i] Первый запуск компилируется 10-30 секунд: дождитесь строки Ready
 echo [i] MCP-сервер из .env.local должен быть запущен
 echo [i] Остановить: Ctrl+C
 echo.

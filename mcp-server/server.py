@@ -25,6 +25,8 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import AnyHttpUrl
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 
 import db
 import domain as d
@@ -75,6 +77,19 @@ mcp = MCPServer(
         resource_server_url=AnyHttpUrl(f"{BASE_URL}{MCP_PATH}"),
     ),
 )
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def health_check(request: Request) -> JSONResponse:
+    """Проверка работоспособности без токена: браузеру и скриптам удобно смотреть /health."""
+    return JSONResponse(
+        {
+            "status": "ok",
+            "service": "repair-shop",
+            "version": "1.0.0",
+            "mcp": f"{BASE_URL}{MCP_PATH}",
+        }
+    )
 
 
 # --- оформление текста -----------------------------------------------------
