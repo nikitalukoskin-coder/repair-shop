@@ -15,8 +15,13 @@ echo [i] Модель: %LLM_MODEL%
 echo [i] Ollama: %OLLAMA_BASE_URL%
 echo.
 
+rem Ищем ollama в PATH, затем в папке установки: PATH обновляется только в новых окнах.
+set "OLLAMA_EXE=ollama"
 where ollama >nul 2>nul
-if errorlevel 1 goto no_ollama
+if not errorlevel 1 goto have_ollama
+if not exist "%LOCALAPPDATA%\Programs\Ollama\ollama.exe" goto no_ollama
+set "OLLAMA_EXE=%LOCALAPPDATA%\Programs\Ollama\ollama.exe"
+:have_ollama
 
 curl -s --max-time 3 "%OLLAMA_BASE_URL%/api/tags" >nul 2>nul
 if errorlevel 1 goto not_running
@@ -24,7 +29,7 @@ if errorlevel 1 goto not_running
 curl -s --max-time 5 "%OLLAMA_BASE_URL%/api/tags" | findstr /C:"%LLM_MODEL%" >nul
 if errorlevel 1 goto no_model
 
-ollama show %LLM_MODEL% 2>nul | findstr /I "tools" >nul
+"%OLLAMA_EXE%" show %LLM_MODEL% 2>nul | findstr /I "tools" >nul
 if errorlevel 1 goto no_tools
 
 echo [ok] Ollama запущена, модель %LLM_MODEL% установлена, вызов инструментов поддерживается.

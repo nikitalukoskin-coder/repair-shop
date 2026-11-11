@@ -261,6 +261,12 @@ ollama serve
 Установщик есть и на `https://ollama.com/download/windows`. После установки Ollama работает в трее
 и уже слушает `127.0.0.1:11434`; отдельный `ollama serve` нужен, только если она не запущена.
 
+Если `winget` недоступен (отключён App Installer), можно распаковать архив
+`ollama-windows-amd64.zip` из GitHub Releases в `%LOCALAPPDATA%\Programs\Ollama` и добавить эту
+папку в `PATH`. `check-model.cmd` находит такую установку и без `PATH`.
+
+Первый ответ модели идёт 30–40 секунд: она загружается в память, дальше быстрее.
+
 macOS и Linux: `curl -fsSL https://ollama.com/install.sh | sh`, дальше те же `ollama pull` и
 `ollama serve`.
 
