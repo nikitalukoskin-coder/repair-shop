@@ -16,7 +16,7 @@ const EVENT_LABELS: Record<string, string> = {
   cancelled: "Заказ отменён",
 };
 
-export default async function OrderPage(props: PageProps<"/orders/[id]">) {
+export default async function OrderPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
   const card = await getOrderCard(id);
 

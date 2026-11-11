@@ -8,7 +8,9 @@ export const dynamic = "force-dynamic";
 
 const FILTERS = ["all", "accepted", "diagnostics", "waiting_parts", "repair", "ready", "issued", "cancelled"];
 
-export default async function OrdersPage(props: PageProps<"/orders">) {
+export default async function OrdersPage(props: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const searchParams = await props.searchParams;
   const raw = searchParams.status;
   const status = typeof raw === "string" ? raw : "all";

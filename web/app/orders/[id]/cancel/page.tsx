@@ -6,7 +6,7 @@ import { getOrderCard, statusLabel } from "@/lib/panel";
 
 export const dynamic = "force-dynamic";
 
-export default async function CancelOrderPage(props: PageProps<"/orders/[id]/cancel">) {
+export default async function CancelOrderPage(props: { params: Promise<{ id: string }> }) {
   const { id } = await props.params;
   const card = await getOrderCard(id);
 
