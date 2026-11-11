@@ -250,13 +250,30 @@ python check.py
 
 ### 3. Модель
 
-```bash
+Windows (cmd):
+
+```bat
+winget install --id Ollama.Ollama -e
 ollama pull qwen3:4b-instruct
 ollama serve
 ```
 
-Проверка, что модель умеет вызывать инструменты: `ollama show qwen3:4b-instruct` — в разделе
-Capabilities должна быть строка `tools`.
+Установщик есть и на `https://ollama.com/download/windows`. После установки Ollama работает в трее
+и уже слушает `127.0.0.1:11434`; отдельный `ollama serve` нужен, только если она не запущена.
+
+macOS и Linux: `curl -fsSL https://ollama.com/install.sh | sh`, дальше те же `ollama pull` и
+`ollama serve`.
+
+Проверить всё сразу: `web\check-model.cmd`. Скрипт отвечает, чего не хватает — Ollama не
+установлена, не запущена, модель не скачана или не умеет вызывать инструменты, — и печатает
+готовую команду.
+
+Ручная проверка: `ollama show qwen3:4b-instruct` — в разделе Capabilities должна быть строка
+`tools`. Модель занимает около 2,5 ГБ на диске и примерно столько же в памяти.
+
+Без модели приложение тоже работает: панель читает данные сама, а чат показывает «модель
+недоступна». Если `qwen3:4b-instruct` не запускается или отвечает слишком долго, подойдёт
+`qwen3:1.7b` — поменяйте `LLM_MODEL` в `web\.env.local`.
 
 ### 4. Веб-приложение
 
