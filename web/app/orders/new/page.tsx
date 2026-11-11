@@ -10,10 +10,10 @@ export default async function NewOrderPage() {
 
   if (!services.ok) {
     return (
-      <div className="rounded-lg border border-rose-300 bg-white p-5">
-        <h1 className="text-xl font-semibold">Новый заказ</h1>
-        <p className="mt-2 whitespace-pre-line text-sm text-rose-800">{services.error}</p>
-        <Link href="/orders" className="mt-3 inline-block text-sm underline">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Новый заказ</h1>
+        <div className="alert alert-error">{services.error}</div>
+        <Link href="/orders" className="btn btn-ghost btn-sm">
           К списку заказов
         </Link>
       </div>
@@ -21,22 +21,29 @@ export default async function NewOrderPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <Link href="/orders" className="text-sm text-stone-600 underline hover:text-stone-900">
-        ← Все заказы
-      </Link>
-      <section className="rounded-lg border border-stone-300 bg-white p-5">
-        <h1 className="text-xl font-semibold text-stone-900">Приём заказа</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          Форма вызывает инструмент сервера create_order. Отказ сервера показывается над формой
-          без изменений.
+    <div className="space-y-5">
+      <nav className="flex items-center gap-2 text-xs text-muted">
+        <Link href="/orders" className="hover:text-ink">
+          Заказы
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span>Новый заказ</span>
+      </nav>
+
+      <header>
+        <p className="eyebrow">Приём заказа</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Новая заявка</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
+          Заполните карточку приёма: сервер проверит аргументы, посчитает стоимость и плановую дату
+          готовности. Отказ сервера появится над формой без изменений.
         </p>
-        <div className="mt-4">
-          <OrderForm
-            services={services.data.services}
-            masters={masters.ok ? masters.data.masters : []}
-          />
-        </div>
+      </header>
+
+      <section className="card p-5 sm:p-6">
+        <OrderForm
+          services={services.data.services}
+          masters={masters.ok ? masters.data.masters : []}
+        />
       </section>
     </div>
   );

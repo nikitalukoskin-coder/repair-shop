@@ -7,20 +7,19 @@ export default async function ChatPage() {
   const prompts = await getPrompts();
 
   return (
-    <div className="space-y-3">
-      <div>
-        <h1 className="text-xl font-semibold text-stone-900">Чат-ассистент</h1>
-        <p className="mt-1 text-sm text-stone-600">
+    <div className="space-y-5">
+      <header>
+        <p className="eyebrow">Ассистент</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Чат с ассистентом</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted">
           Модель получает инструменты MCP-сервера и вызывает их сама. Каждый вызов виден в ленте:
-          имя, аргументы, результат или отказ.
+          имя, аргументы, результат или отказ. Опасные операции выполняются только после подтверждения.
         </p>
-      </div>
+      </header>
+
       <ChatPanel prompts={prompts.ok ? prompts.data : []} />
-      {!prompts.ok ? (
-        <p className="text-xs text-stone-500">
-          Промпты не загрузились: {prompts.error}
-        </p>
-      ) : null}
+
+      {!prompts.ok ? <p className="hint">Промпты не загрузились: {prompts.error}</p> : null}
     </div>
   );
 }

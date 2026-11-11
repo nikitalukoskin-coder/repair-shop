@@ -28,11 +28,18 @@ const STATE_LABELS: Record<string, string> = {
   "input-streaming": "готовит аргументы",
   "input-available": "выполняется",
   "approval-requested": "ждёт подтверждения",
-  "approval-responded": "подтверждение получено",
+  "approval-responded": "подтверждено",
   "output-available": "готово",
   "output-error": "ошибка",
   "output-denied": "отклонено",
 };
+
+function stateTone(state: string): string {
+  if (state === "output-available") return "border-emerald-200 bg-emerald-50 text-emerald-800";
+  if (state === "output-error" || state === "output-denied") return "border-rose-200 bg-rose-50 text-rose-800";
+  if (state === "approval-requested") return "border-amber-200 bg-amber-50 text-amber-800";
+  return "border-stone-200 bg-stone-100 text-stone-600";
+}
 
 /** MCP возвращает CallToolResult: текст лежит в content, отказ — в isError. */
 function toolOutput(output: unknown): { text: string; isError: boolean } {
@@ -70,23 +77,29 @@ function ToolCallCard({
   const output = part.state === "output-available" ? toolOutput(part.output) : null;
   const denied = part.state === "output-denied";
   const errorText = part.state === "output-error" ? part.errorText : "";
+  const broken = Boolean(output?.isError) || denied || Boolean(errorText);
 
   return (
-    <div
-      className={`rounded-md border p-3 text-sm ${
-        output?.isError || denied || errorText
-          ? "border-rose-300 bg-rose-50"
-          : "border-stone-300 bg-stone-50"
-      }`}
-    >
+    <div className={`tool-card ${broken ? "tool-card-error" : ""}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-stone-900">{title}</span>
-        <code className="rounded bg-white px-1 text-xs text-stone-500">{part.toolName}</code>
-        <span className="text-xs text-stone-500">{STATE_LABELS[part.state] ?? part.state}</span>
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-white text-muted ring-1 ring-line">
+          <svg viewBox="0 0 20 20" className="h-3.5 w-3.5" fill="none" aria-hidden="true">
+            <path
+              d="M4 6.5 10 3l6 3.5v7L10 17l-6-3.5v-7Z"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+            <path d="M10 10v7M4 6.5 10 10l6-3.5" stroke="currentColor" strokeWidth="1.3" />
+          </svg>
+        </span>
+        <span className="text-sm font-medium text-ink">{title}</span>
+        <code className="tool-code">{part.toolName}</code>
+        <span className={`badge border ${stateTone(part.state)}`}>
+          {STATE_LABELS[part.state] ?? part.state}
+        </span>
         {needsApproval(part.toolName) ? (
-          <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs text-amber-800">
-            требует подтверждения
-          </span>
+          <span className="badge border-amber-200 bg-white text-amber-800">подтверждение</span>
         ) : null}
       </div>
 
@@ -95,12 +108,12 @@ function ToolCallCard({
           <button
             type="button"
             onClick={() => setOpen((value) => !value)}
-            className="text-xs text-stone-600 underline"
+            className="text-xs text-muted underline-offset-2 hover:text-ink hover:underline"
           >
             {open ? "Скрыть аргументы" : "Показать аргументы"}
           </button>
           {open ? (
-            <pre className="mt-1 max-h-40 overflow-auto rounded bg-white p-2 text-xs text-stone-700">
+            <pre className="mt-1.5 max-h-40 overflow-auto rounded-lg border border-line bg-white p-2.5 text-[11px] leading-relaxed text-stone-700">
               {args}
             </pre>
           ) : null}
@@ -108,23 +121,22 @@ function ToolCallCard({
       ) : null}
 
       {part.state === "approval-requested" ? (
-        <div className="mt-2 space-y-2">
+        <div className="mt-2.5 rounded-lg border border-amber-200 bg-amber-50/70 p-2.5">
           <p className="text-xs text-amber-900">
-            Модель просит выполнить необратимую операцию. До подтверждения вызов не уходит на
-            сервер.
+            Необратимая операция. До подтверждения вызов не уходит на сервер.
           </p>
-          <div className="flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => onApprove(part.approval.id, true)}
-              className="rounded bg-stone-900 px-3 py-1 text-xs font-medium text-white hover:bg-stone-700"
+              className="btn btn-primary btn-sm"
             >
               Выполнить
             </button>
             <button
               type="button"
               onClick={() => onApprove(part.approval.id, false)}
-              className="rounded border border-stone-400 bg-white px-3 py-1 text-xs font-medium text-stone-800 hover:bg-stone-100"
+              className="btn btn-ghost btn-sm"
             >
               Отменить
             </button>
@@ -134,7 +146,7 @@ function ToolCallCard({
 
       {output ? (
         <p
-          className={`mt-2 whitespace-pre-line ${
+          className={`mt-2 whitespace-pre-line text-sm ${
             output.isError ? "text-rose-900" : "text-stone-800"
           }`}
         >
@@ -143,12 +155,10 @@ function ToolCallCard({
       ) : null}
 
       {denied ? (
-        <p className="mt-2 text-rose-900">
-          Человек отклонил операцию. Заказ не изменён.
-        </p>
+        <p className="mt-2 text-sm text-rose-900">Человек отклонил операцию. Заказ не изменён.</p>
       ) : null}
 
-      {errorText ? <p className="mt-2 text-rose-900">Ошибка: {errorText}</p> : null}
+      {errorText ? <p className="mt-2 text-sm text-rose-900">Ошибка: {errorText}</p> : null}
     </div>
   );
 }
@@ -164,14 +174,14 @@ function MessageBubble({
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`prose-chat w-full max-w-[42rem] space-y-2 rounded-lg border px-3 py-2 text-sm ${
-          isUser ? "border-stone-300 bg-white" : "border-stone-200 bg-stone-100"
+        className={`w-full max-w-[42rem] space-y-2 px-3.5 py-2.5 text-sm ${
+          isUser ? "bubble-user" : "bubble-bot"
         }`}
       >
         {message.parts.map((part, index) => {
           if (part.type === "text") {
             return (
-              <p key={index} className="whitespace-pre-line text-stone-900">
+              <p key={index} className="whitespace-pre-line leading-relaxed">
                 {part.text}
               </p>
             );
@@ -202,16 +212,13 @@ function PromptPicker({
   const prompt = useMemo(() => prompts.find((item) => item.name === active) ?? null, [prompts, active]);
 
   if (prompts.length === 0) {
-    return (
-      <p className="text-xs text-stone-500">
-        Промпты сервера недоступны: MCP-сервер не отвечает.
-      </p>
-    );
+    return <p className="hint">Промпты сервера недоступны: MCP-сервер не отвечает.</p>;
   }
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-muted">Промпты</span>
         {prompts.map((item) => (
           <button
             key={item.name}
@@ -221,11 +228,7 @@ function PromptPicker({
               setValues({});
               setError("");
             }}
-            className={`rounded-full border px-3 py-1 text-xs ${
-              item.name === active
-                ? "border-stone-900 bg-stone-900 text-white"
-                : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-            }`}
+            className={`chip ${item.name === active ? "chip-active" : ""}`}
           >
             {item.title ?? item.name}
           </button>
@@ -233,8 +236,8 @@ function PromptPicker({
       </div>
 
       {prompt ? (
-        <div className="rounded-md border border-stone-300 bg-white p-2">
-          <p className="text-xs text-stone-600">{prompt.description ?? prompt.name}</p>
+        <div className="rounded-xl border border-line bg-paper/60 p-2.5">
+          <p className="text-xs text-muted">{prompt.description ?? prompt.name}</p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
             {prompt.arguments.map((argument) => (
               <input
@@ -244,7 +247,7 @@ function PromptPicker({
                   setValues((previous) => ({ ...previous, [argument.name]: event.target.value }))
                 }
                 placeholder={`${argument.name}${argument.required ? " (обязательно)" : ""}`}
-                className="w-full rounded border border-stone-300 px-2 py-1 text-xs outline-none focus:border-stone-500 sm:w-56"
+                className="field sm:w-56"
               />
             ))}
             <button
@@ -263,12 +266,12 @@ function PromptPicker({
                 setActive(null);
                 setValues({});
               }}
-              className="rounded bg-stone-900 px-3 py-1 text-xs font-medium text-white hover:bg-stone-700 disabled:opacity-60"
+              className="btn btn-primary btn-sm"
             >
               {busy ? "Готовим…" : "Вставить в чат"}
             </button>
           </div>
-          {error ? <p className="mt-1 text-xs text-rose-800">{error}</p> : null}
+          {error ? <p className="mt-1.5 text-xs text-rose-800">{error}</p> : null}
         </div>
       ) : null}
     </div>
@@ -297,18 +300,50 @@ export function ChatPanel({ prompts }: { prompts: PromptInfo[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="rounded-lg border border-stone-300 bg-white p-3 text-xs text-stone-600">
-        Ассистент вызывает инструменты MCP-сервера: приём заказа, назначение мастера, смену
-        статуса, выдачу, отмену, расчёт стоимости и отчёты. Отмена и выдача выполняются только
-        после подтверждения кнопками в ленте.
+    <div className="card flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-accent">
+            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true">
+              <path
+                d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1M7.7 16.3l-2.1 2.1"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+              <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.6" />
+            </svg>
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-ink">Ассистент мастерской</p>
+            <p className="text-[11px] text-muted">инструменты MCP · ответ потоком</p>
+          </div>
+        </div>
+        <span className={`badge ${busy ? "border-sky-200 bg-sky-50 text-sky-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+          <span className="badge-dot" aria-hidden="true" />
+          {busy ? "печатает" : "готов"}
+        </span>
       </div>
 
-      <div className="min-h-[18rem] space-y-3 rounded-lg border border-stone-300 bg-white p-3">
+      <div className="chat-scroll h-[52vh] min-h-[320px] space-y-3 overflow-y-auto bg-paper/50 p-4">
         {messages.length === 0 ? (
-          <p className="text-sm text-stone-500">
-            Спросите, например: «Покажи готовые заказы» или «Сколько открытых заказов у мастеров?»
-          </p>
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface text-muted ring-1 ring-line">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+                <path
+                  d="M4 6h16v10H9l-5 4V6Z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+            <p className="text-sm font-medium text-ink">Спросите про заказы мастерской</p>
+            <p className="max-w-sm text-sm text-muted">
+              Например: «Покажи готовые к выдаче заказы» или «Сколько открытых заказов у мастеров?».
+              Вызовы инструментов появятся в ленте.
+            </p>
+          </div>
         ) : (
           messages.map((message) => (
             <MessageBubble
@@ -318,45 +353,53 @@ export function ChatPanel({ prompts }: { prompts: PromptInfo[] }) {
             />
           ))
         )}
+
         {error ? (
-          <p role="alert" className="rounded-md border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900">
+          <p role="alert" className="alert alert-error">
             Модель недоступна: {error.message}. Панель продолжает работать без неё.
           </p>
         ) : null}
+
+        {busy ? (
+          <div className="flex items-center gap-2 text-xs text-muted">
+            <span className="flex items-center gap-1">
+              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted" />
+              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted" />
+              <span className="typing-dot h-1.5 w-1.5 rounded-full bg-muted" />
+            </span>
+            Модель думает… первый ответ может идти до минуты
+          </div>
+        ) : null}
+
         <div ref={bottom} />
       </div>
 
-      {busy ? (
-        <p className="flex items-center gap-2 text-xs text-stone-600">
-          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-stone-500" />
-          Модель думает… Первый ответ может идти до минуты.
-        </p>
-      ) : null}
+      <div className="space-y-3 border-t border-line bg-surface p-3">
+        <PromptPicker prompts={prompts} onUse={submit} />
 
-      <PromptPicker prompts={prompts} onUse={submit} />
-
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit(input);
-        }}
-        className="flex flex-col gap-2 sm:flex-row"
-      >
-        <input
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          disabled={busy}
-          placeholder={busy ? "Дождитесь ответа модели…" : "Вопрос ассистенту"}
-          className="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-stone-500 disabled:bg-stone-100"
-        />
-        <button
-          type="submit"
-          disabled={busy || input.trim().length === 0}
-          className="rounded-md bg-stone-900 px-4 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-60"
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit(input);
+          }}
+          className="flex items-center gap-2"
         >
-          Отправить
-        </button>
-      </form>
+          <input
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            disabled={busy}
+            placeholder={busy ? "Дождитесь ответа модели…" : "Вопрос ассистенту"}
+            className="field"
+          />
+          <button
+            type="submit"
+            disabled={busy || input.trim().length === 0}
+            className="btn btn-primary shrink-0"
+          >
+            Отправить
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

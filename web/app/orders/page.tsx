@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { StatusBadge } from "@/components/StatusBadge";
+import { PriorityBadge, StatusBadge } from "@/components/StatusBadge";
 import { formatMoment, formatMoney } from "@/lib/format";
 import { getOrders, statusLabel } from "@/lib/panel";
 
@@ -18,10 +18,10 @@ export default async function OrdersPage(props: {
   const result = await getOrders();
   if (!result.ok) {
     return (
-      <div className="rounded-lg border border-rose-300 bg-white p-5">
-        <h1 className="text-xl font-semibold text-stone-900">Список заказов</h1>
-        <p className="mt-2 whitespace-pre-line text-sm text-rose-800">{result.error}</p>
-        <p className="mt-3 text-sm text-stone-600">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Заказы</h1>
+        <div className="alert alert-error">{result.error}</div>
+        <p className="text-sm text-muted">
           Проверьте, что MCP-сервер запущен и переменные MCP_URL и MCP_TOKEN заданы в .env.local.
         </p>
       </div>
@@ -31,24 +31,30 @@ export default async function OrdersPage(props: {
   const orders = result.data.orders.filter((order) => status === "all" || order.status === status);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold text-stone-900">Заказы мастерской</h1>
-        <Link href="/orders/new" className="rounded-md bg-stone-900 px-3 py-1.5 text-sm text-white hover:bg-stone-700">
+    <div className="space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">Заказы</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">Все заказы</h1>
+          <p className="mt-1 text-sm text-muted">
+            Показано {orders.length} из {result.data.count}. Источник — ресурс{" "}
+            <code className="tool-code">repair://orders</code>.
+          </p>
+        </div>
+        <Link href="/orders/new" className="btn btn-primary self-start">
+          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
           Принять заказ
         </Link>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      <div className="flex flex-wrap gap-2">
         {FILTERS.map((item) => (
           <Link
             key={item}
             href={item === "all" ? "/orders" : `/orders?status=${item}`}
-            className={`rounded-full border px-3 py-1 ${
-              status === item
-                ? "border-stone-900 bg-stone-900 text-white"
-                : "border-stone-300 bg-white text-stone-700 hover:bg-stone-100"
-            }`}
+            className={`chip ${status === item ? "chip-active" : ""}`}
           >
             {item === "all" ? "Все" : statusLabel(item)}
           </Link>
@@ -56,35 +62,55 @@ export default async function OrdersPage(props: {
       </div>
 
       {orders.length === 0 ? (
-        <p className="rounded-lg border border-stone-300 bg-white p-4 text-sm text-stone-600">
-          Заказов с таким статусом нет. Выберите «Все» или примите новый заказ.
-        </p>
+        <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-paper text-muted">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" aria-hidden="true">
+              <path
+                d="M4 7h16M4 12h16M4 17h10"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+          <div>
+            <p className="text-sm font-medium text-ink">Заказов с таким статусом нет</p>
+            <p className="mt-1 text-sm text-muted">Выберите «Все» или примите новый заказ.</p>
+          </div>
+          <Link href="/orders/new" className="btn btn-primary btn-sm">
+            Принять заказ
+          </Link>
+        </div>
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {orders.map((order) => (
             <li key={order.id}>
-              <Link
-                href={`/orders/${order.number}`}
-                className="block rounded-lg border border-stone-300 bg-white p-4 hover:border-stone-500"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm text-stone-500">{order.number}</span>
-                    <StatusBadge status={order.status} />
-                    {order.priority === "urgent" ? (
-                      <span className="rounded-full border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs text-orange-800">
-                        срочный
-                      </span>
-                    ) : null}
+              <Link href={`/orders/${order.number}`} className="card card-hover group block p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] tracking-tight text-muted">{order.number}</span>
+                      <StatusBadge status={order.status} />
+                      <PriorityBadge priority={order.priority} />
+                    </div>
+                    <p className="truncate text-[15px] font-medium text-ink group-hover:text-accent">
+                      {order.device}
+                    </p>
+                    <p className="truncate text-sm text-muted">
+                      {order.client_name} · {order.client_phone}
+                    </p>
                   </div>
-                  <span className="text-sm font-medium text-stone-900">{formatMoney(order.total_rub)}</span>
+
+                  <div className="flex shrink-0 items-center justify-between gap-4 border-t border-line pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                    <span className="text-sm font-semibold tabular-nums text-ink">
+                      {formatMoney(order.total_rub)}
+                    </span>
+                    <span className="text-xs text-muted">
+                      {order.master_id ? `мастер №${order.master_id}` : "мастер не назначен"} · до{" "}
+                      {formatMoment(order.promised_at)}
+                    </span>
+                  </div>
                 </div>
-                <p className="mt-1 text-sm font-medium text-stone-900">{order.device}</p>
-                <p className="text-sm text-stone-600">{order.client_name} · {order.client_phone}</p>
-                <p className="mt-1 text-xs text-stone-500">
-                  Плановая готовность: {formatMoment(order.promised_at)}
-                  {order.master_id ? ` · мастер №${order.master_id}` : " · мастер не назначен"}
-                </p>
               </Link>
             </li>
           ))}

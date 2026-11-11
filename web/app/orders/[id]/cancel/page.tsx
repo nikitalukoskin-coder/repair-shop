@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { CancelForm } from "@/components/CancelForm";
+import { StatusBadge } from "@/components/StatusBadge";
 import { formatMoney } from "@/lib/format";
-import { getOrderCard, statusLabel } from "@/lib/panel";
+import { getOrderCard } from "@/lib/panel";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +13,10 @@ export default async function CancelOrderPage(props: { params: Promise<{ id: str
 
   if (!card.ok) {
     return (
-      <div className="rounded-lg border border-rose-300 bg-white p-5">
-        <h1 className="text-xl font-semibold">Отмена заказа</h1>
-        <p className="mt-2 whitespace-pre-line text-sm text-rose-800">{card.error}</p>
-        <Link href="/orders" className="mt-3 inline-block text-sm underline">
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Отмена заказа</h1>
+        <div className="alert alert-error">{card.error}</div>
+        <Link href="/orders" className="btn btn-ghost btn-sm">
           К списку заказов
         </Link>
       </div>
@@ -26,23 +27,36 @@ export default async function CancelOrderPage(props: { params: Promise<{ id: str
   const closed = order.status === "issued" || order.status === "cancelled";
 
   return (
-    <div className="space-y-4">
-      <Link href={`/orders/${order.number}`} className="text-sm text-stone-600 underline hover:text-stone-900">
-        ← К заказу {order.number}
-      </Link>
+    <div className="space-y-5">
+      <nav className="flex items-center gap-2 text-xs text-muted">
+        <Link href="/orders" className="hover:text-ink">
+          Заказы
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link href={`/orders/${order.number}`} className="font-mono hover:text-ink">
+          {order.number}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span>Отмена</span>
+      </nav>
 
-      <section className="rounded-lg border border-rose-300 bg-white p-5">
-        <h1 className="text-xl font-semibold text-rose-900">Отмена заказа {order.number}</h1>
-        <p className="mt-2 text-sm text-stone-700">
-          {order.device} · {order.client_name} · {service.title} · {formatMoney(order.total_rub)}
-        </p>
-        <p className="mt-1 text-sm text-stone-600">Текущий статус: {statusLabel(order.status)}.</p>
+      <section className="card overflow-hidden">
+        <div className="border-b border-rose-200 bg-rose-50/70 p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={order.status} />
+            <span className="badge border-rose-200 bg-white text-rose-800">необратимая операция</span>
+          </div>
+          <h1 className="mt-2 text-xl font-semibold tracking-tight text-rose-900">
+            Отменить заказ {order.number}
+          </h1>
+          <p className="mt-1 text-sm text-rose-900/80">
+            {order.device} · {order.client_name} · {service.title} · {formatMoney(order.total_rub)}
+          </p>
+        </div>
 
-        <div className="mt-4">
+        <div className="p-5">
           {closed ? (
-            <p className="rounded-md border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-700">
-              Заказ уже в конечном статусе, отменять нечего.
-            </p>
+            <p className="alert alert-warn">Заказ уже в конечном статусе, отменять нечего.</p>
           ) : (
             <CancelForm orderNumber={order.number} device={order.device} />
           )}
