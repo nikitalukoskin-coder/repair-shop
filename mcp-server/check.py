@@ -70,6 +70,51 @@ async def check_no_token() -> None:
     expect(response.status_code == 401, "запрос без токена получает 401", f"код {response.status_code}")
 
 
+async def check_token_accepted() -> bool:
+    """Проверяет токен до подключения: иначе MCP-клиент отдаёт только -32603."""
+    print("Проверка доступа с токеном")
+    body = {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-06-18",
+            "capabilities": {},
+            "clientInfo": {"name": "check", "version": "1.0"},
+        },
+    }
+    headers = {
+        "Accept": "application/json, text/event-stream",
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {TOKEN}",
+    }
+    try:
+        async with httpx2.AsyncClient(timeout=15) as client:
+            response = await client.post(URL, json=body, headers=headers)
+    except Exception as exc:  # noqa: BLE001
+        fail("подключение к серверу", repr(exc))
+        print("  Сервер не отвечает. Запустите его: mcp-server\\run-server.cmd")
+        return False
+
+    if response.status_code == 401:
+        masked = f"{TOKEN[:6]}…{TOKEN[-4:]}"
+        fail("сервер не принял токен", f"401 при токене {masked}, длина {len(TOKEN)}")
+        print("  Ответ 401 на запрос с токеном означает одно из двух:")
+        print("    1) на этом порту работает другая копия сервера с другим токеном")
+        print("       (старое окно; проверьте: netstat -ano | findstr :8000);")
+        print("    2) токен сервера и токен в этом окне различаются:")
+        print("       сервер: set MCP_TOKEN=... перед запуском;")
+        print("       веб-часть: строка MCP_TOKEN= в web\\.env.local.")
+        return False
+
+    if response.status_code >= 400:
+        fail("сервер отклонил initialize", f"код {response.status_code}: {response.text[:200]}")
+        return False
+
+    ok("сервер принял токен")
+    return True
+
+
 async def check_surface(client: Client) -> None:
     print("Проверка состава сервера")
     tools = (await client.list_tools()).tools
@@ -228,6 +273,16 @@ async def check_prompt(client: Client) -> None:
     expect("R-2026-0002" in text, "промпт подставляет номер заказа")
 
 
+def report() -> int:
+    print(f"\nПройдено: {passed}, ошибок: {len(failed)}")
+    if failed:
+        for item in failed:
+            print(f"  — {item}")
+        return 1
+    print("Приёмка пройдена.")
+    return 0
+
+
 async def main() -> int:
     if not TOKEN:
         print("Ошибка: задайте MCP_TOKEN — тот же, что у сервера.", file=sys.stderr)
@@ -237,6 +292,15 @@ async def main() -> int:
         await check_no_token()
     except Exception as exc:  # noqa: BLE001
         fail("проверка доступа без токена", repr(exc))
+
+    # Без этой проверки MCP-клиент на неверный токен отдаёт только «-32603».
+    try:
+        accepted = await check_token_accepted()
+    except Exception as exc:  # noqa: BLE001
+        fail("проверка доступа с токеном", repr(exc))
+        accepted = False
+    if not accepted:
+        return report()
 
     http_client = httpx2.AsyncClient(
         headers={"Authorization": f"Bearer {TOKEN}"}, timeout=TIMEOUT
@@ -254,13 +318,7 @@ async def main() -> int:
     finally:
         await http_client.aclose()
 
-    print(f"\nПройдено: {passed}, ошибок: {len(failed)}")
-    if failed:
-        for item in failed:
-            print(f"  — {item}")
-        return 1
-    print("Приёмка пройдена.")
-    return 0
+    return report()
 
 
 if __name__ == "__main__":
