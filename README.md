@@ -39,6 +39,8 @@ repair-shop/
 │   ├── domain.py          # статусы, переходы, проверки аргументов
 │   ├── external.py        # внешний сервис курсов валют, кэш на час
 │   ├── check.py           # приёмочный клиент
+│   ├── run-server.cmd     # запуск сервера в Windows (cmd)
+│   ├── run-check.cmd      # приёмка в Windows (cmd)
 │   ├── requirements.txt
 │   └── .env.example
 ├── web/
@@ -53,7 +55,9 @@ repair-shop/
 │   ├── lib/panel.ts       # чтение ресурсов и вызов инструментов для панели
 │   ├── lib/approvals.ts   # список опасных инструментов в одном месте
 │   ├── types/index.ts     # типы ответов сервера
+│   ├── run-web.cmd        # запуск веб-приложения в Windows (cmd)
 │   └── .env.example
+├── start-all.cmd          # два окна: сервер и веб-приложение
 ├── JOURNAL.md             # журнал проверки
 └── README.md
 ```
@@ -92,13 +96,50 @@ repair-shop/
 - Node.js 24 и npm.
 - Ollama с моделью `qwen3:4b-instruct` (около 2,5 ГБ) либо облачный провайдер.
 
+`requirements.txt` включает `tzdata`: на Windows системной базы часовых поясов нет, и без пакета
+падает `ZoneInfo("Asia/Omsk")`.
+
 Версии веб-части закреплены точно (`--save-exact`): `next@16.3.0`, `ai@7.0.133`,
 `@ai-sdk/react@4.0.136`, `@ai-sdk/mcp@2.0.71`, `ai-sdk-ollama@4.4.0`,
 `@ai-sdk/openai-compatible@3.0.66`, `zod@4.4.3`.
 
+## Запуск в Windows через cmd
+
+Короткий путь — двойной щелчок по `start-all.cmd` в корне проекта: откроются два окна, сервер и
+веб-приложение. Первый запуск дольше: `run-server.cmd` создаёт `.venv` и ставит зависимости,
+`run-web.cmd` создаёт `.env.local` и выполняет `npm install`.
+
+По частям, каждое в своём окне:
+
+```bat
+mcp-server\run-server.cmd
+mcp-server\run-check.cmd
+web\run-web.cmd
+```
+
+Скрипты сами подставляют учебный токен `repair-shop-local-token-2026`, если `MCP_TOKEN` не задан,
+и печатают его в окне. Свой токен задаётся до запуска, в том же окне:
+
+```bat
+set MCP_TOKEN=moj-dlinnyj-sluchajnyj-token
+mcp-server\run-server.cmd
+```
+
+Тот же токен должен попасть в `web\.env.local` (строка `MCP_TOKEN=`), иначе сервер ответит 401.
+
 ## Запуск
 
 ### 1. MCP-сервер
+
+Windows (cmd), вручную:
+
+```bat
+cd mcp-server
+py -3 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+set MCP_TOKEN=repair-shop-local-token-2026
+.venv\Scripts\python.exe server.py
+```
 
 Windows (PowerShell):
 
@@ -128,7 +169,17 @@ python server.py
 
 ### 2. Приёмка сервера
 
-В отдельном терминале, с тем же токеном:
+В отдельном окне, с тем же токеном. Windows (cmd):
+
+```bat
+cd mcp-server
+set MCP_TOKEN=repair-shop-local-token-2026
+.venv\Scripts\python.exe check.py
+```
+
+То же самое одной командой: `mcp-server\run-check.cmd`.
+
+PowerShell:
 
 ```powershell
 $env:MCP_TOKEN="repair-shop-local-token-2026"
@@ -151,10 +202,24 @@ Capabilities должна быть строка `tools`.
 
 ### 4. Веб-приложение
 
+Windows (cmd):
+
+```bat
+cd web
+npm install
+copy .env.example .env.local
+npm run dev
+```
+
+То же самое одной командой: `web\run-web.cmd` — он создаст `.env.local` с тем же учебным токеном
+и поставит зависимости, если `node_modules` ещё нет.
+
+macOS и Linux:
+
 ```bash
 cd web
 npm install
-copy .env.example .env.local      # Windows; на macOS и Linux: cp .env.example .env.local
+cp .env.example .env.local
 npm run dev
 ```
 
@@ -231,6 +296,9 @@ npm run dev
 
 ## Что проверено в этом репозитории
 
+- Запуск через cmd: `mcp-server\run-server.cmd` поднял сервер, `mcp-server\run-check.cmd` прошёл
+  приёмку — `Пройдено: 28, ошибок: 0. Приёмка пройдена.` (свежая база, вывод по-русски).
+- `web\run-web.cmd` создаёт `.env.local` с учебным токеном и запускает `npm run dev`.
 - `check.py` против запущенного сервера: 28 проверок, 0 ошибок (включая 401 без токена,
   отказы валидации, внешний сервис и отчёты).
 - Отказ внешнего сервиса: `estimate_repair_cost` вернул `ToolError` с текстом про код 503.
