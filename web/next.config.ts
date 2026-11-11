@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Строгая проверка типов идёт через `npm run typecheck` (tsc --noEmit).
-  // В next build она остаётся включённой: здесь ничего не отключено.
+  // Dev-сервер считает своим адресом localhost, а открывают обычно 127.0.0.1.
+  // Без этого списка Next.js блокирует запросы к /_next/* как кросс-доменные.
+  allowedDevOrigins: ["127.0.0.1", "localhost", "[::1]"],
 };
 
 export default nextConfig;

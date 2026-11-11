@@ -284,6 +284,11 @@ npm run dev
 `/orders/new` — приём заказа, `/orders/<номер>` — карточка и действия, `/reference` — прайс и
 мастера, `/chat` — ассистент.
 
+Адрес `http://localhost:3000` работает так же: оба хоста перечислены в `allowedDevOrigins`
+в `web/next.config.ts`. Иначе dev-сервер Next.js блокирует запросы к `/_next/*` сообщением
+«Blocked cross-origin request». Если открываете приложение с другого устройства по IP компьютера,
+добавьте этот IP в `allowedDevOrigins` и перезапустите `npm run dev`.
+
 Проверки перед сдачей: `npm run typecheck` (строгий TypeScript) и `npm run lint`.
 
 ## Переменные окружения
