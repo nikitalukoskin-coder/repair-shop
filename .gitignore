@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+mcp-server/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Node.js и Next.js
+node_modules/
+.next/
+out/
+build/
+npm-debug.log*
+.pnpm-store/
+
+# Переменные окружения с настоящими секретами
+.env
+.env.local
+.env.*.local
+
+# Служебные файлы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
