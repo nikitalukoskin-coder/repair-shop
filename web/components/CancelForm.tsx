@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { cancelOrderAction, IDLE } from "@/app/orders/actions";
+import { cancelOrderAction } from "@/app/orders/actions";
+import { IDLE } from "@/lib/action-state";
 
 export function CancelForm({ orderNumber, device }: { orderNumber: string; device: string }) {
   const [state, formAction, pending] = useActionState(cancelOrderAction, IDLE);

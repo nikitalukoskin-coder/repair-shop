@@ -4,13 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { callTool } from "@/lib/panel";
-
-export interface ActionState {
-  status: "idle" | "error" | "success";
-  message: string;
-}
-
-export const IDLE: ActionState = { status: "idle", message: "" };
+import type { ActionState } from "@/lib/action-state";
 
 function read(formData: FormData, key: string): string {
   const value = formData.get(key);

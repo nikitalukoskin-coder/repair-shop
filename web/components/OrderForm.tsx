@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useActionState } from "react";
 
-import { createOrderAction, IDLE } from "@/app/orders/actions";
+import { createOrderAction } from "@/app/orders/actions";
+import { IDLE } from "@/lib/action-state";
 import { formatMoney } from "@/lib/format";
 import type { Master, Service } from "@/types";
 

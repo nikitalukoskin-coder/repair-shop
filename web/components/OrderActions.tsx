@@ -6,9 +6,9 @@ import { useActionState } from "react";
 import {
   advanceStatusAction,
   assignMasterAction,
-  IDLE,
   issueOrderAction,
 } from "@/app/orders/actions";
+import { IDLE } from "@/lib/action-state";
 import { formatMoney } from "@/lib/format";
 import { NEXT_STATUS } from "@/lib/status";
 import type { Master, Order, Service } from "@/types";
