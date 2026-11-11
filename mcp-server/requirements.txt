@@ -2,3 +2,5 @@ mcp[cli]==2.1.1
 httpx2==2.16.0
 pydantic==2.14.3
 uvicorn==0.54.0
+# База часовых поясов: на Windows её нет в системе, без пакета падает ZoneInfo("Asia/Omsk").
+tzdata==2026.6
