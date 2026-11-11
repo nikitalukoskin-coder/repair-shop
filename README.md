@@ -127,6 +127,41 @@ mcp-server\run-server.cmd
 
 Тот же токен должен попасть в `web\.env.local` (строка `MCP_TOKEN=`), иначе сервер ответит 401.
 
+### Если порт 8000 занят
+
+`run-server.cmd` проверяет порт до запуска и вместо `WinError 10048` печатает PID занявшего
+процесса. Дальше два пути.
+
+Освободить порт — обычно это забытое окно сервера:
+
+```bat
+netstat -ano | findstr :8000
+taskkill /PID <PID> /F
+```
+
+Или работать на другом порту:
+
+```bat
+set MCP_PORT=8001
+mcp-server\run-server.cmd
+```
+
+Веб-части нужен тот же адрес. Если `web\.env.local` ещё нет, достаточно задать `MCP_PORT` перед
+первым запуском — `run-web.cmd` запишет его в `MCP_URL`:
+
+```bat
+set MCP_PORT=8001
+web\run-web.cmd
+```
+
+Если `.env.local` уже создан, поправьте в нём строку вручную:
+
+```
+MCP_URL=http://127.0.0.1:8001/mcp
+```
+
+Проверка на другом порту: `set MCP_URL=http://127.0.0.1:8001/mcp` и `mcp-server\run-check.cmd`.
+
 ## Запуск
 
 ### 1. MCP-сервер

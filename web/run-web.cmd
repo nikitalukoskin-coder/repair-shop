@@ -10,9 +10,13 @@ echo [!] MCP_TOKEN не задан, использую учебный токен
 echo     Токен должен совпадать с токеном сервера.
 :token_ready
 
+if defined MCP_PORT goto port_ready
+set "MCP_PORT=8000"
+:port_ready
+
 if exist ".env.local" goto env_ready
 echo [i] Создаю .env.local с адресом сервера и учебным токеном ...
->".env.local" echo MCP_URL=http://127.0.0.1:8000/mcp
+>".env.local" echo MCP_URL=http://127.0.0.1:%MCP_PORT%/mcp
 >>".env.local" echo MCP_TOKEN=%MCP_TOKEN%
 >>".env.local" echo LLM_PROVIDER=ollama
 >>".env.local" echo LLM_MODEL=qwen3:4b-instruct
@@ -30,6 +34,7 @@ if errorlevel 1 goto npm_failed
 
 echo.
 echo [i] Веб-приложение: http://127.0.0.1:3000
+echo [i] MCP-сервер из .env.local должен быть запущен
 echo [i] Остановить: Ctrl+C
 echo.
 call npm run dev
