@@ -1,0 +1,51 @@
+# Стек мастерской на одной ВМ: сайт (Next.js) + MCP-сервер (Python).
+# Ollama на этой ВМ ставится отдельно (нативно, systemd), потому что её Docker-образ
+# слишком велик для диска 20 ГБ. Сайт ходит к ней через host.docker.internal.
+# Наружу открыт только порт 80 (сайт). MCP доступен только внутри сети compose.
+#
+#   cp deploy/yandex.env.example .env   # и вписать MCP_TOKEN
+#   docker compose up -d --build
+#
+# Сайт: http://<IP-адрес-ВМ>/
+# Модель: ollama pull qwen3:4b-instruct на самой ВМ.
+
+name: repair-shop
+
+services:
+  web:
+    build:
+      context: ./web
+      dockerfile: ../deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - mcp
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      MCP_URL: http://mcp:8000/mcp
+      MCP_TOKEN: ${MCP_TOKEN:?MCP_TOKEN не задан — скопируйте deploy/yandex.env.example в .env}
+      LLM_PROVIDER: ollama
+      LLM_MODEL: ${LLM_MODEL:-qwen3:4b-instruct}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      PORT: "3000"
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "80:3000"
+
+  mcp:
+    build:
+      context: ./mcp-server
+      dockerfile: ../deploy/Dockerfile.mcp
+    restart: unless-stopped
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8000"
+      MCP_PUBLIC_URL: http://mcp:8000
+      MCP_TOKEN: ${MCP_TOKEN:?MCP_TOKEN не задан}
+      REPAIR_DB_PATH: /data/repair.db
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - mcp-data:/data
+
+volumes:
+  mcp-data:
