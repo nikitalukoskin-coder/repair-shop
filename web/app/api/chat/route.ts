@@ -52,8 +52,13 @@ export async function POST(request: Request) {
   try {
     mcp = await openMcp();
   } catch (error) {
+    const raw = error instanceof Error ? error.message : "";
+    const message =
+      !raw || /fetch failed|ECONNREFUSED|connect|удал/i.test(raw)
+        ? "MCP-сервер не отвечает. Проверьте, что он запущен и доступен по MCP_URL."
+        : raw;
     return Response.json(
-      { error: error instanceof Error ? error.message : "Не удалось подключиться к MCP-серверу." },
+      { error: message },
       { status: 503 },
     );
   }

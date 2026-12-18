@@ -194,8 +194,9 @@ def search_orders(query: str = "", status: str = "any", limit: int = 10) -> str:
 
     Аргументы:
       query — часть номера, ФИО клиента, телефона или названия устройства;
-              пустая строка означает «все заказы»;
-      status — код статуса или any, чтобы не фильтровать;
+              пустая строка означает «все заказы». Не передавай сюда статус;
+      status — код статуса или any, чтобы не фильтровать. Например, готовые
+               к выдаче: status="ready", query="";
       limit — сколько заказов вернуть, от 1 до 50.
 
     Возвращает текстовый список заказов. Если ничего не найдено, возвращает
@@ -241,7 +242,10 @@ def create_order(
       client_phone — телефон в любом виде, приводится к +7 XXX XXX-XX-XX;
       device — устройство, например «Ноутбук ASUS ZenBook 14»;
       issue — описание неисправности, 5–400 символов;
-      service_code — код услуги из прайса (ресурс repair://services);
+      service_code — точный код услуги из прайса (ресурс repair://services), заглавными
+                     латинскими буквами: DIAG, SCREEN, BATTERY, KEYBOARD, CLEAN,
+                     PHONE_GLASS, PHONE_CHARGE, APPL_MOTOR, APPL_PUMP, TV_BACKLIGHT,
+                     CONS_HDMI, CONS_FAN. Название услуги вместо кода не подходит;
       priority — normal или urgent, срочный заказ дороже;
       master_id — номер мастера из ресурса repair://masters, 0 — не назначать;
       notes — примечание, до 300 символов.
@@ -263,7 +267,10 @@ def create_order(
         if master_id_value:
             _master_for_service(master_id_value, service)
             data["master_id"] = master_id_value
-    except (d.ValidationError, db.NotFoundError, ValueError) as exc:
+    except db.NotFoundError as exc:
+        codes = ", ".join(service["code"] for service in db.list_services())
+        raise ToolError(f"{exc} Допустимые коды услуг: {codes}.") from exc
+    except (d.ValidationError, ValueError) as exc:
         raise ToolError(str(exc)) from exc
 
     with db.connect() as conn:
@@ -455,7 +462,10 @@ async def estimate_repair_cost(service_code: str, parts_usd: float = 0.0, parts_
     """Считает стоимость ремонта с импортными запчастями по курсу валют.
 
     Аргументы:
-      service_code — код услуги из прайса (ресурс repair://services);
+      service_code — точный код услуги из прайса (ресурс repair://services), заглавными
+                     латинскими буквами: DIAG, SCREEN, BATTERY, KEYBOARD, CLEAN,
+                     PHONE_GLASS, PHONE_CHARGE, APPL_MOTOR, APPL_PUMP, TV_BACKLIGHT,
+                     CONS_HDMI, CONS_FAN. Название услуги вместо кода не подходит;
       parts_usd — стоимость запчастей в долларах США, может быть 0;
       parts_markup_percent — наценка мастерской на запчасти в процентах, 0–100.
 
@@ -471,7 +481,10 @@ async def estimate_repair_cost(service_code: str, parts_usd: float = 0.0, parts_
         if markup < 0 or markup > 100:
             raise d.ValidationError("parts_markup_percent должен быть от 0 до 100.")
         service = db.get_service(code)
-    except (d.ValidationError, db.NotFoundError, ValueError) as exc:
+    except db.NotFoundError as exc:
+        codes = ", ".join(item["code"] for item in db.list_services())
+        raise ToolError(f"{exc} Допустимые коды услуг: {codes}.") from exc
+    except (d.ValidationError, ValueError) as exc:
         raise ToolError(str(exc)) from exc
 
     try:
@@ -658,10 +671,11 @@ def prompt_diagnose(order_number: str) -> str:
         f"{order_card(order)}\n\n"
         f"Подходящие мастера: {master_hint}.\n\n"
         "Ответь по-русски и по пунктам: 1) вероятная причина неисправности; "
-        "2) какие работы и запчасти нужны; 3) итоговая стоимость и срок; "
-        "4) что уточнить у клиента. Если данных не хватает, задай вопросы, "
-        "а не придумывай детали. Если нужен другой мастер, предложи назначить его "
-        "вызовом инструмента assign_master."
+        "2) какие работы и запчасти нужны; 3) стоимость и срок по известным данным; "
+        "4) что уточнить у клиента. Если данных о запчастях, их цене, наценке или "
+        "сроке не хватает, не подбирай числа сам и не вызывай estimate_repair_cost "
+        "с выдуманными аргументами: перечисли, что нужно уточнить. Если нужен "
+        "другой мастер, предложи назначить его вызовом инструмента assign_master."
     )
 
 

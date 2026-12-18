@@ -6,10 +6,8 @@ import { useActionState } from "react";
 import {
   advanceStatusAction,
   assignMasterAction,
-  issueOrderAction,
 } from "@/app/orders/actions";
 import { IDLE } from "@/lib/action-state";
-import { formatMoney } from "@/lib/format";
 import { NEXT_STATUS } from "@/lib/status";
 import type { Master, Order, Service } from "@/types";
 
@@ -33,7 +31,6 @@ export function OrderActions({
 }) {
   const [assignState, assignAction, assignPending] = useActionState(assignMasterAction, IDLE);
   const [statusState, statusAction, statusPending] = useActionState(advanceStatusAction, IDLE);
-  const [issueState, issueAction, issuePending] = useActionState(issueOrderAction, IDLE);
 
   const closed = order.status === "issued" || order.status === "cancelled";
   const next = NEXT_STATUS[order.status] ?? [];
@@ -107,29 +104,14 @@ export function OrderActions({
         <div className="mt-4 border-t border-line pt-4">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Выдача</h3>
           <p className="alert alert-warn mt-2">
-            Операция необратима: после выдачи заказ закрыт. Нажмите кнопку только после оплаты.
+            Выдача необратима: после неё заказ закрыт. Подтвердите операцию на отдельной странице.
           </p>
-          <form action={issueAction} className="mt-2 space-y-2">
-            <input type="hidden" name="order_number" value={order.number} />
-            <select name="payment_method" className="field" defaultValue="Карта">
-              <option value="Карта">Карта</option>
-              <option value="Наличные">Наличные</option>
-              <option value="Перевод">Перевод</option>
-            </select>
-            <input
-              name="paid_rub"
-              type="number"
-              min={0}
-              step={1}
-              defaultValue={order.total_rub}
-              className="field"
-              aria-label="Принято рублей"
-            />
-            <button type="submit" disabled={issuePending} className="btn btn-accent w-full">
-              {issuePending ? "Выдаём…" : `Выдать за ${formatMoney(order.total_rub)}`}
-            </button>
-          </form>
-          <Message state={issueState} />
+          <Link
+            href={`/orders/${order.number}/issue`}
+            className="btn btn-primary mt-2 w-full"
+          >
+            Перейти к подтверждению выдачи
+          </Link>
         </div>
       ) : null}
 

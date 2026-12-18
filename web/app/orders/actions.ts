@@ -80,6 +80,10 @@ export async function issueOrderAction(
   formData: FormData,
 ): Promise<ActionState> {
   const orderNumber = read(formData, "order_number");
+  const confirmed = read(formData, "confirmed") === "yes";
+  if (!confirmed) {
+    return { status: "error", message: "Выдача не подтверждена: отметьте подтверждение." };
+  }
   const result = await callTool("issue_order", {
     order_number: orderNumber,
     payment_method: read(formData, "payment_method"),
